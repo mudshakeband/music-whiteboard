@@ -1,6 +1,6 @@
 # Music Whiteboard — Handoff
 
-Single file: `index.html` (open in Chrome/Edge). Saves to browser storage.
+Single file: `index.html`. Live at https://music-whiteboard.onrender.com (Chrome/Edge). Saves to browser storage, so the local file and the online site keep separate boards.
 Origin: `C:\Users\Nico\Downloads\music-whiteboard-handoff.txt` (earlier doodle-recognition idea, replaced by mouse+keyboard tools).
 
 ## Tools (2026-12-03)
@@ -31,6 +31,6 @@ Origin: `C:\Users\Nico\Downloads\music-whiteboard-handoff.txt` (earlier doodle-r
 
 ## Backlog
 - ~~Dark mode~~ done 2026-12-09: ◐ toggle in the tabs row (saved per browser). Ink colors are remapped for contrast on screen; PNG exports always render light.
-- Online version (next session): publish index.html as a static site (Render static, like Audiodraft, or GitHub Pages). Boards stay stored locally in each browser by design; Nico doesn't want any sync or sharing system. Being on https also settles the folder-export question. Ask about a password gate before publishing.
-- Confirm the folder export works when opened from file:// (moot once it's online)
+- ~~Online version~~ done 2026-12-09: https://music-whiteboard.onrender.com (Render static site, open link). Repo: github.com/mudshakeband/music-whiteboard. Every push to main redeploys automatically. Boards stay local per browser (no sync, by choice). Over https the folder picker is available, so Drive-folder export should work there.
+- Nico to try the Drive-folder export on the online version
 - Tune: note size, line spacing presets, quarter-rest drawing
