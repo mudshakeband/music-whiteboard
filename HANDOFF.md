@@ -1,0 +1,36 @@
+# Music Whiteboard — Handoff
+
+Single file: `index.html` (open in Chrome/Edge). Saves to browser storage.
+Origin: `C:\Users\Nico\Downloads\music-whiteboard-handoff.txt` (earlier doodle-recognition idea, replaced by mouse+keyboard tools).
+
+## Tools (2026-12-03)
+- **1 Line xN** (1–6 lines). Wheel up/down or pressing 1 again changes the count, with a hint at the cursor. 5 lines = staff; 2–4 or 6 lines = tab.
+  - Click a start point, then Shift+click the end. Lines snap horizontal/vertical.
+  - Shift+Ctrl allows any angle, with a magnet at ±15° (beams).
+  - Keep Shift held to chain from the tip.
+- **2 Text**: hold the mouse button and type.
+  - Magnetic to tab strings. The string breaks behind numbers with a thin halo that follows the glyph shape.
+  - Faint alignment guides to existing text.
+  - Root letter is capitalized; "m" after a letter stays lowercase.
+- **3 Notes**: wheel or pressing 3 again cycles black head / white head / 1-beat rest / 2-beat rest. Right-click = white head.
+  - Staff: snaps to lines and spaces plus 1 ledger line. Ctrl reaches up to 4 ledgers, only if no other staff is in the way.
+  - Tab: snaps to strings only.
+  - Lines up vertically with other notes and tab numbers.
+  - Rests sit at a fixed height on a staff.
+  - Alt = free placement.
+- **4 Select**: box-select, move, resize from corners. Del deletes, Ctrl+D duplicates.
+- **5 Erase**: may be dropped, since Select can delete.
+
+## Other
+- 20 colors and 3 line thicknesses. Fonts: Kalam (default) and Courier Prime.
+- Ctrl+wheel zooms 100–400% at the cursor. Hold Space and move the mouse to pan (no click needed); middle-drag also pans. 0 resets the view.
+- Multiple tabs plus a session name (defaults to today's date). The zoom/pan view is kept per tab.
+- PNG export (one tab or all), at 2x resolution. It covers the screen area from the origin, extended to include anything drawn outside it.
+  - Destination: Downloads (default) or a picked folder (H:\My Drive\Apuntes de Guitarra - Omar).
+  - Duplicate file names get (2), (3)… added.
+
+## Backlog
+- ~~Dark mode~~ done 2026-12-09: ◐ toggle in the tabs row (saved per browser). Ink colors are remapped for contrast on screen; PNG exports always render light.
+- Online version (next session): publish index.html as a static site (Render static, like Audiodraft, or GitHub Pages). Boards stay stored locally in each browser by design; Nico doesn't want any sync or sharing system. Being on https also settles the folder-export question. Ask about a password gate before publishing.
+- Confirm the folder export works when opened from file:// (moot once it's online)
+- Tune: note size, line spacing presets, quarter-rest drawing

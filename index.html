@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Music Whiteboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f4f1ea; --bar:#26241f; --bar2:#1d1c18; --barfg:#e9e4d8; --accent:#d9a441; --muted:#6b665c; --tabfg:#1b1a17; }
+  :root[data-theme="dark"] { --bg:#1f1e1b; --bar:#141311; --bar2:#0f0e0c; --muted:#8a857a; --tabfg:#e9e4d8; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); font-family:system-ui,sans-serif; overflow:hidden; }
+  #head { position:fixed; top:0; left:0; right:0; z-index:2; }
+  #bar { min-height:52px; background:var(--bar); color:var(--barfg); flex-wrap:wrap;
+         display:flex; align-items:center; gap:8px 14px; padding:8px 12px; font-size:13px; user-select:none; }
+  #tabsbar { min-height:34px; background:var(--bar2); color:var(--barfg);
+         display:flex; align-items:flex-end; gap:4px; padding:0 12px; z-index:2; font-size:13px; user-select:none; }
+  .grp { display:flex; align-items:center; gap:4px; }
+  .sep { width:1px; height:28px; background:#555; }
+  button { background:#3a3731; color:var(--barfg); border:1px solid #555; border-radius:5px; padding:5px 9px; cursor:pointer; font-size:13px; }
+  button.on { background:var(--accent); color:#1b1a17; border-color:var(--accent); font-weight:600; }
+  button kbd { opacity:.6; font-size:11px; margin-right:4px; }
+  #palette { display:grid; grid-template-columns:repeat(10,18px); gap:3px; }
+  .sw { width:18px; height:18px; border-radius:3px; cursor:pointer; border:2px solid transparent; }
+  .sw.on { border-color:#fff; outline:1px solid #000; }
+  .th { width:30px; height:28px; display:flex; align-items:center; justify-content:center; padding:0; }
+  .th span { display:block; width:18px; background:currentColor; border-radius:2px; }
+  select { background:#3a3731; color:var(--barfg); border:1px solid #555; border-radius:5px; padding:4px; }
+  #session { align-self:center; background:transparent; color:var(--barfg); border:1px solid #444; border-radius:4px;
+             padding:3px 6px; font-size:13px; width:160px; margin-right:10px; }
+  #session:focus { outline:none; border-color:var(--accent); }
+  #boardTabs { display:flex; gap:3px; flex:1; overflow-x:auto; }
+  .btab { padding:6px 10px 7px; background:#33302a; border-radius:6px 6px 0 0; cursor:pointer; white-space:nowrap; display:flex; gap:8px; align-items:center; }
+  .btab.on { background:var(--bg); color:var(--tabfg); }
+  .btab .x { opacity:.45; font-size:12px; }
+  .btab .x:hover { opacity:1; }
+  #newTab { align-self:center; padding:3px 10px; }
+  #c { position:fixed; top:0; left:0; cursor:crosshair; }
+  #help { position:fixed; bottom:8px; left:10px; font-size:12px; color:var(--muted); pointer-events:none; }
+  #status { position:fixed; bottom:8px; right:12px; font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div id="head">
+<div id="bar">
+  <div class="grp" id="tools">
+    <button data-tool="lines"><kbd>1</kbd><span id="linesLabel">Line x5</span></button>
+    <button data-tool="text"><kbd>2</kbd>Text</button>
+    <button data-tool="note"><kbd>3</kbd><span id="noteLabel">Notes ●</span></button>
+    <button data-tool="select"><kbd>4</kbd>Select</button>
+    <button data-tool="erase"><kbd>5</kbd>Erase</button>
+  </div>
+  <div class="sep"></div>
+  <div class="grp">
+    <select id="lineKind" title="Press 1 again to cycle">
+      <option value="1">x1</option>
+      <option value="2">x2 tab</option>
+      <option value="3">x3 tab</option>
+      <option value="4">x4 tab</option>
+      <option value="5" selected>x5 staff</option>
+      <option value="6">x6 tab</option>
+    </select>
+    <select id="spacing" title="Gap between parallel lines">
+      <option value="16">tight</option>
+      <option value="21" selected>normal</option>
+      <option value="27">wide</option>
+    </select>
+  </div>
+  <div class="sep"></div>
+  <div id="palette"></div>
+  <div class="sep"></div>
+  <div class="grp" id="thick">
+    <button class="th" data-w="1.5" title="Thin (Q)"><span style="height:2px"></span></button>
+    <button class="th" data-w="2.5" title="Medium (W)"><span style="height:3px"></span></button>
+    <button class="th" data-w="4" title="Thick (E)"><span style="height:5px"></span></button>
+  </div>
+  <div class="sep"></div>
+  <div class="grp">
+    <select id="font" title="Text font">
+      <option value="Kalam" selected>Kalam</option>
+      <option value="Courier Prime">Courier</option>
+    </select>
+    <select id="fsize">
+      <option value="20">S</option>
+      <option value="28" selected>M</option>
+      <option value="40">L</option>
+    </select>
+  </div>
+  <div class="sep"></div>
+  <div class="grp">
+    <button id="undo" title="Ctrl+Z">Undo</button>
+    <button id="redo" title="Ctrl+Y">Redo</button>
+    <button id="clear">Clear</button>
+    <select id="dest" title="Where PNG exports go">
+      <option value="downloads">→ Downloads</option>
+      <option value="pick">→ Choose folder…</option>
+    </select>
+    <button id="png" title="Export this tab">PNG</button>
+    <button id="pngAll" title="Export every tab">PNG all</button>
+  </div>
+</div>
+<div id="tabsbar">
+  <input id="session" title="Session name (used in PNG file names)">
+  <div id="boardTabs"></div>
+  <button id="newTab" title="New whiteboard tab">+ New tab</button>
+  <button id="theme" title="Light / dark (exports always stay light)" style="align-self:center;margin-left:4px;padding:3px 9px">◐</button>
+</div>
+</div>
+<canvas id="c"></canvas>
+<div id="help"></div>
+<div id="status"></div>
+
+<script>
+let TOP = 86;
+const PAPER_LIGHT = '#f4f1ea', PAPER_DARK = '#1f1e1b';
+// dark mode is screen-only: ink colors are remapped for contrast, PNG exports always render light
+let DARK=false;
+try { DARK = localStorage.getItem('mwb-theme')==='dark'; } catch {}
+const DARK_INK = { '#1b1a17':'#ece7da', '#4a4740':'#c9c3b5', '#8a857a':'#a9a397', '#c9c3b5':'#6b665c',
+  '#ffffff':'#1b1a17', '#2c3e8f':'#7c92e6', '#795548':'#b8917f', '#8e44ad':'#b77fd3', '#c0392b':'#e06456',
+  '#16a085':'#2fc4a5', '#2980b9':'#4ea3dc', '#c2185b':'#e0508a' };
+const ink = c => DARK ? (DARK_INK[c]||c) : c;
+const paper = () => DARK ? PAPER_DARK : PAPER_LIGHT;
+const COLORS = [
+  '#1b1a17','#4a4740','#8a857a','#c9c3b5','#ffffff',
+  '#c0392b','#e74c3c','#e67e22','#f1c40f','#d9a441',
+  '#27ae60','#2ecc71','#16a085','#1abc9c','#2980b9',
+  '#3498db','#2c3e8f','#8e44ad','#c2185b','#795548'
+];
+const HELP = {
+  lines: 'Click start · Shift+click end → parallel lines (snapped H/V) · keep Shift held to chain from the tip · Shift+Ctrl = any angle (magnet at ±15°) · 1 again or mouse wheel = number of lines (1–6)',
+  note:  'Wheel or 3 again: black head / white head / 1-beat rest / 2-beat rest · Right-click = white head · snaps to staff + 1 ledger (Ctrl = more), tab strings, lines up with other notes · Alt = free',
+  text:  'Hold the mouse button and type · snaps to tab strings and to existing text (faint guides) · Backspace deletes',
+  erase: 'Click an object to delete it',
+  select:'Drag to box-select · drag selection to move · drag a corner to resize · Del deletes · Ctrl+D duplicates · Esc deselects'
+};
+const today = () => new Date().toLocaleDateString('en-CA');
+const clone = o => JSON.parse(JSON.stringify(o));
+
+const S = {
+  tool:'lines', kind:5, spacing:21, color:COLORS[0], width:2.5,
+  font:'Kalam', fsize:28,
+  anchor:null, chain:false, mouse:{x:0,y:0}, keys:{shift:false,ctrl:false,alt:false},
+  typing:null, sel:[], drag:null
+};
+
+// ---------- store: session + boards ----------
+let store;
+try { store = JSON.parse(localStorage.getItem('mwb2')||'null'); } catch {}
+if (!store){
+  let old=[]; try { old = JSON.parse(localStorage.getItem('mwb')||'[]')||[]; } catch {}
+  store = { session: today(), active:0, boards:[{name:'Sheet 1', objs:old}] };
+}
+store.boards.forEach(b=>{ b.undo=[]; b.redo=[]; });
+const B = () => store.boards[store.active];
+function save(){
+  try { localStorage.setItem('mwb2', JSON.stringify({session:store.session, active:store.active,
+    boards:store.boards.map(b=>({name:b.name, objs:b.objs}))})); } catch {}
+}
+function snap(){ const b=B(); b.undo.push(JSON.stringify(b.objs)); if (b.undo.length>200) b.undo.shift(); b.redo=[]; }
+function commit(o){ snap(); B().objs.push(o); save(); draw(); }
+function undo(){ const b=B(); if (b.undo.length){ b.redo.push(JSON.stringify(b.objs)); b.objs=JSON.parse(b.undo.pop()); S.sel=[]; save(); draw(); } }
+function redo(){ const b=B(); if (b.redo.length){ b.undo.push(JSON.stringify(b.objs)); b.objs=JSON.parse(b.redo.pop()); S.sel=[]; save(); draw(); } }
+
+const cv = document.getElementById('c'); let ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+
+// ---------- geometry ----------
+// Shift+Ctrl: free angle, but magnetic to even beam slopes (up or down) so eighth-note beams stay consistent
+const BEAM_DEG=[0,15,90];
+function endPoint(a, p, free){
+  if (free){
+    const dx=p.x-a.x, dy=p.y-a.y, L=Math.hypot(dx,dy), ang=Math.atan2(-dy,Math.abs(dx))*180/Math.PI;
+    for (const d of BEAM_DEG) for (const sg of [1,-1]){
+      const t=d*sg;
+      if (Math.abs(ang-t)<3){ const r=t*Math.PI/180; return {x:a.x+Math.sign(dx||1)*L*Math.cos(r), y:a.y-L*Math.sin(r), deg:t}; }
+    }
+    return p;
+  }
+  const dx=p.x-a.x, dy=p.y-a.y;
+  return Math.abs(dx)>=Math.abs(dy) ? {x:p.x, y:a.y} : {x:a.x, y:p.y};
+}
+function lineSet(o){
+  const dx=o.x2-o.x1, dy=o.y2-o.y1, L=Math.hypot(dx,dy)||1;
+  let nx=-dy/L, ny=dx/L;
+  if (ny<0 || (ny===0 && nx<0)) { nx=-nx; ny=-ny; }
+  const out=[];
+  for (let i=0;i<o.count;i++) out.push([o.x1+nx*o.spacing*i, o.y1+ny*o.spacing*i, o.x2+nx*o.spacing*i, o.y2+ny*o.spacing*i]);
+  return out;
+}
+function distSeg(px,py,x1,y1,x2,y2){
+  const dx=x2-x1, dy=y2-y1, l=dx*dx+dy*dy;
+  let t = l ? ((px-x1)*dx+(py-y1)*dy)/l : 0; t=Math.max(0,Math.min(1,t));
+  return Math.hypot(px-(x1+t*dx), py-(y1+t*dy));
+}
+const isHStaff = o => o.type==='lines' && o.count>=2 && Math.abs(o.y1-o.y2)<0.5;
+const isTab = o => o.count!==5;   // 5 lines = staff, 2-4 or 6 = tab
+function inX(o,x,pad){ return x>=Math.min(o.x1,o.x2)-pad && x<=Math.max(o.x1,o.x2)+pad; }
+
+// staff: lines/spaces plus one ledger above/below; Ctrl reaches up to 4 ledgers if no other staff is in the way.
+// tab: strings only, no ledgers.
+function snapNote(p, extend){
+  let best=null;
+  const staffs=B().objs.filter(isHStaff);
+  const blocked=(y,self)=>staffs.some(o=>o!==self && inX(o,p.x,20) &&
+    y>=o.y1-o.spacing*0.75 && y<=o.y1+(o.count-1)*o.spacing+o.spacing*0.75);
+  for (const o of staffs){
+    if (!inX(o,p.x,20)) continue;
+    const top=o.y1, half=o.spacing/2, bottomSteps=(o.count-1)*2, tab=isTab(o);
+    let steps=Math.round((p.y-top)/half);
+    if (tab){ steps=Math.max(0,Math.min(bottomSteps, Math.round((p.y-top)/o.spacing)*2)); }
+    else {
+      const reach = extend ? 8 : 3;
+      if (steps < -reach || steps > bottomSteps+reach) continue;
+      if ((steps<-3 || steps>bottomSteps+3)){   // extra ledgers: every ledger must be clear of other staffs
+        let ok=true;
+        for (let s2=-2; s2>=steps; s2--) if (blocked(top+s2*half,o)) ok=false;
+        for (let s2=bottomSteps+2; s2<=steps; s2++) if (blocked(top+s2*half,o)) ok=false;
+        if (!ok) continue;
+      }
+    }
+    const y=top+steps*half, d=Math.abs(p.y-y);
+    if (!best || d<best.d) best={d, y, staff:o, steps, tab};
+  }
+  return best;
+}
+// vertical alignment: snap x to other noteheads (and tab numbers) so fret dots line up across strings
+function snapNoteX(x){
+  let bx=7, r=null;
+  for (const o of B().objs){
+    let cx=null;
+    if (o.type==='note') cx=o.x;
+    else if (o.type==='text' && o.tab) cx=o.x+textW(o)/2;
+    if (cx!=null && Math.abs(cx-x)<bx){ bx=Math.abs(cx-x); r=cx; }
+  }
+  return r;
+}
+function textW(o){ ctx.font=`${o.fsize}px "${o.font}"`; return ctx.measureText(o.text||'').width; }
+
+// where a text click lands: tab strings are magnetic, existing text gives x / baseline guides
+function textSnap(p){
+  const r={x:p.x, y:p.y, fsize:S.fsize, tab:false, gx:null, gy:null};
+  for (const o of B().objs){
+    if (!isHStaff(o) || !isTab(o) || !inX(o,p.x,10)) continue;
+    const i=Math.round((p.y-o.y1)/o.spacing);
+    if (i<0 || i>o.count-1) continue;
+    const ly=o.y1+i*o.spacing;
+    if (Math.abs(p.y-ly) <= o.spacing/2){
+      r.fsize=Math.min(S.fsize, Math.round(o.spacing*1.1));
+      r.y=ly + r.fsize*0.35; r.tab=true; r.line=ly; break;
+    }
+  }
+  let bx=9, by=7;
+  for (const o of B().objs){
+    if (o.type!=='text' || o===S.typing) continue;
+    const dx=Math.abs(o.x-p.x);
+    if (dx<bx){ bx=dx; r.x=o.x; r.gx=o.x; }
+    if (!r.tab){ const dy=Math.abs(o.y-p.y); if (dy<by){ by=dy; r.y=o.y; r.gy=o.y; } }
+  }
+  return r;
+}
+
+// ---------- bounds & transforms (arrow tool) ----------
+function bbox(o){
+  if (o.type==='lines'){
+    let a=1e9,b=1e9,c=-1e9,d=-1e9;
+    for (const s of lineSet(o)){ a=Math.min(a,s[0],s[2]); b=Math.min(b,s[1],s[3]); c=Math.max(c,s[0],s[2]); d=Math.max(d,s[1],s[3]); }
+    const p=o.width/2+2; return {x:a-p,y:b-p,w:c-a+2*p,h:d-b+2*p};
+  }
+  if (o.type==='note' && o.rest){ const u=o.size*2;
+    return o.rest===1 ? {x:o.x-0.5*u, y:o.y-1.6*u, w:u, h:2.95*u} : {x:o.x-0.9*u, y:o.y-0.6*u, w:1.8*u, h:0.75*u}; }
+  if (o.type==='note'){
+    const rx=o.size*(o.ledgers?1.8:1.35), ys=[o.y-o.size, o.y+o.size, ...(o.ledgers||[])];
+    const t=Math.min(...ys), bt=Math.max(...ys);
+    return {x:o.x-rx, y:t-2, w:rx*2, h:bt-t+4};
+  }
+  const w=textW(o); return {x:o.x-2, y:o.y-o.fsize*0.85, w:w+4, h:o.fsize*1.1};
+}
+function unionBox(list){
+  if (!list.length) return null;
+  let a=1e9,b=1e9,c=-1e9,d=-1e9;
+  for (const o of list){ const r=bbox(o); a=Math.min(a,r.x); b=Math.min(b,r.y); c=Math.max(c,r.x+r.w); d=Math.max(d,r.y+r.h); }
+  return {x:a,y:b,w:c-a,h:d-b};
+}
+function move(o,dx,dy){
+  if (o.type==='lines'){ o.x1+=dx; o.x2+=dx; o.y1+=dy; o.y2+=dy; }
+  else { o.x+=dx; o.y+=dy; if (o.ledgers) o.ledgers=o.ledgers.map(v=>v+dy); }
+  return o;
+}
+function scale(o,cx,cy,s){
+  const fx=v=>cx+(v-cx)*s, fy=v=>cy+(v-cy)*s;
+  if (o.type==='lines'){ o.x1=fx(o.x1); o.x2=fx(o.x2); o.y1=fy(o.y1); o.y2=fy(o.y2); o.spacing*=s; }
+  else { o.x=fx(o.x); o.y=fy(o.y); if (o.ledgers) o.ledgers=o.ledgers.map(fy); }
+  if (o.type==='note') o.size*=s;
+  if (o.type==='text') o.fsize*=s;
+  return o;
+}
+function handles(r){ return [[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]]; }
+
+// ---------- drawing ----------
+function drawObj(o, ghost){
+  ctx.save();
+  ctx.globalAlpha = ghost ? 0.45 : 1;
+  ctx.strokeStyle = ctx.fillStyle = ink(o.color);
+  ctx.lineWidth = o.width; ctx.lineCap='round';
+  if (o.type==='lines'){
+    ctx.beginPath();
+    for (const [a,b,c,d] of lineSet(o)){ ctx.moveTo(a,b); ctx.lineTo(c,d); }
+    ctx.stroke();
+  } else if (o.type==='note' && o.rest===1){
+    const u=o.size*2;   // staff spacing
+    ctx.translate(o.x,o.y); ctx.lineJoin='round'; ctx.lineCap='round';
+    ctx.lineWidth=u*0.18; ctx.beginPath();
+    ctx.moveTo(-0.2*u,-1.45*u); ctx.lineTo(0.3*u,-0.8*u); ctx.lineTo(-0.15*u,-0.2*u); ctx.lineTo(0.3*u,0.45*u);
+    ctx.quadraticCurveTo(-0.45*u,0.2*u,0.05*u,1.2*u); ctx.stroke();
+    ctx.lineWidth=u*0.36; ctx.beginPath(); ctx.moveTo(0.18*u,-0.95*u); ctx.lineTo(-0.05*u,-0.5*u); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0.05*u,-0.05*u); ctx.lineTo(0.2*u,0.25*u); ctx.stroke();
+  } else if (o.type==='note' && o.rest===2){
+    const u=o.size*2; ctx.fillRect(o.x-0.6*u, o.y-0.5*u, 1.2*u, 0.5*u);
+    ctx.lineWidth=Math.max(1,o.width*0.7); ctx.beginPath(); ctx.moveTo(o.x-0.85*u,o.y); ctx.lineTo(o.x+0.85*u,o.y); ctx.stroke();
+  } else if (o.type==='note'){
+    const r=o.size;
+    if (o.ledgers) { ctx.beginPath(); for (const ly of o.ledgers){ ctx.moveTo(o.x-r*1.7,ly); ctx.lineTo(o.x+r*1.7,ly);} ctx.stroke(); }
+    ctx.translate(o.x,o.y); ctx.rotate(-0.35);
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.25,r*0.85,0,0,Math.PI*2);
+    if (o.hollow){ ctx.lineWidth=Math.max(1.5,o.width*0.8); ctx.stroke(); } else ctx.fill();
+  } else if (o.type==='text'){
+    ctx.font = `${o.fsize}px "${o.font}"`; ctx.textBaseline='alphabetic';
+    const w=ctx.measureText(o.text).width;
+    if (o.tab && o.text){ // break the string behind tab numbers: a thin paper-colored halo that follows the glyph shapes
+      ctx.save(); ctx.strokeStyle=paper(); ctx.lineJoin='round'; ctx.lineWidth=Math.max(2.5, o.fsize*0.22);
+      ctx.strokeText(o.text, o.x, o.y); ctx.restore();
+    }
+    ctx.fillText(o.text, o.x, o.y);
+    if (ghost || o===S.typing){ ctx.fillRect(o.x+w+2, o.y-o.fsize*0.8, 2, o.fsize*0.9); }
+  }
+  ctx.restore();
+}
+const NMODES=[{k:'black',label:'●',hint:'black head'},{k:'white',label:'○',hint:'white head'},
+              {k:'rest1',label:'𝄽',hint:'1-beat rest'},{k:'rest2',label:'▬',hint:'2-beat rest'}];
+function noteFor(p, hollow, free, extend){
+  const size = S.spacing*0.5, mode=NMODES[S.nmode||0].k;
+  if (mode==='white') hollow=true;
+  if (mode==='rest1' || mode==='rest2'){
+    const o={type:'note', rest:mode==='rest1'?1:2, x:p.x, y:p.y, size, color:S.color, width:S.width};
+    if (!free){
+      const gx=snapNoteX(p.x); if (gx!=null){ o.x=gx; o.gx=gx; }
+      // rests sit at a fixed height on a staff: centered (1 beat) or on top of the middle line (2 beats)
+      for (const st of B().objs) if (isHStaff(st) && st.count===5 && inX(st,p.x,20) &&
+          p.y>st.y1-st.spacing*2 && p.y<st.y1+st.spacing*6){ o.y=st.y1+st.spacing*2; o.size=st.spacing*0.5; break; }
+    }
+    return o;
+  }
+  const o={type:'note', x:p.x, y:p.y, size, hollow, color:S.color, width:S.width};
+  if (!free){
+    const gx=snapNoteX(p.x); if (gx!=null){ o.x=gx; o.gx=gx; }
+    const sn=snapNote(p, extend);
+    if (sn && sn.d < S.spacing){
+      o.y=sn.y; o.size=sn.staff.spacing*0.5;
+      const half=sn.staff.spacing/2, bottom=(sn.staff.count-1)*2, led=[];
+      for (let s=-2; s>=sn.steps; s-=2) led.push(sn.staff.y1+s*half);
+      for (let s=bottom+2; s<=sn.steps; s+=2) led.push(sn.staff.y1+s*half);
+      if (led.length && !sn.tab) o.ledgers=led;
+    }
+  }
+  return o;
+}
+// ---------- view (zoom / pan), per tab ----------
+const V = () => (B().view ||= {x:0, y:0, z:1});
+const viewW = () => cv.width/devicePixelRatio, viewH = () => cv.height/devicePixelRatio;
+function guide(gx,gy){
+  const v=V(), x0=-v.x/v.z, y0=-v.y/v.z, x1=x0+viewW()/v.z, y1=y0+viewH()/v.z;
+  ctx.save(); ctx.strokeStyle='rgba(41,128,185,.35)'; ctx.lineWidth=1/v.z; ctx.setLineDash([4/v.z,4/v.z]);
+  ctx.beginPath();
+  if (gx!=null){ ctx.moveTo(gx,y0); ctx.lineTo(gx,y1); }
+  if (gy!=null){ ctx.moveTo(x0,gy); ctx.lineTo(x1,gy); }
+  ctx.stroke(); ctx.restore();
+}
+function renderBoard(c, objs){ for (const o of objs) drawObj(o); }
+function draw(){
+  const v=V();
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  ctx.fillStyle=paper(); ctx.fillRect(0,0,viewW(),viewH());
+  ctx.setTransform(devicePixelRatio*v.z,0,0,devicePixelRatio*v.z,devicePixelRatio*v.x,devicePixelRatio*v.y);
+  renderBoard(ctx, B().objs);
+  const m=S.mouse;
+  if (S.tool==='lines' && S.anchor){
+    ctx.fillStyle=ink(S.color); ctx.beginPath(); ctx.arc(S.anchor.x,S.anchor.y,3,0,7); ctx.fill();
+    if (S.keys.shift){
+      const e=endPoint(S.anchor,m,S.keys.ctrl);
+      drawObj({type:'lines',x1:S.anchor.x,y1:S.anchor.y,x2:e.x,y2:e.y,count:S.kind,spacing:S.spacing,color:S.color,width:S.width}, true);
+    }
+  } else if (S.tool==='note'){
+    const n=noteFor(m,false,S.keys.alt,S.keys.ctrl); if (n.gx!=null) guide(n.gx,null); drawObj(n, true);
+  } else if (S.tool==='text'){
+    if (S.typing) guide(S.typing.x, null);
+    else { const t=textSnap(m); guide(t.gx, t.gy);
+      ctx.fillStyle=ink(S.color); ctx.globalAlpha=.5; ctx.fillRect(t.x, t.y-t.fsize*0.8, 2, t.fsize*0.9); ctx.globalAlpha=1; }
+  } else if (S.tool==='erase'){
+    const h=hit(m); if (h){ ctx.save(); ctx.globalAlpha=.35; drawObj({...h,color:'#e74c3c'}); ctx.restore(); }
+  } else if (S.tool==='select'){
+    const objs=B().objs, r=unionBox(S.sel.map(i=>objs[i]).filter(Boolean));
+    ctx.save(); ctx.strokeStyle='#2980b9'; ctx.lineWidth=1;
+    if (r){
+      ctx.setLineDash([5,4]); ctx.strokeRect(r.x,r.y,r.w,r.h); ctx.setLineDash([]);
+      ctx.fillStyle='#fff'; for (const [x,y] of handles(r)){ ctx.fillRect(x-5,y-5,10,10); ctx.strokeRect(x-5,y-5,10,10); }
+    }
+    if (S.drag && S.drag.mode==='marquee'){
+      const a=S.drag.start; ctx.fillStyle='rgba(41,128,185,.08)';
+      ctx.fillRect(a.x,a.y,m.x-a.x,m.y-a.y); ctx.strokeRect(a.x,a.y,m.x-a.x,m.y-a.y);
+    }
+    ctx.restore();
+  }
+  if ((S.tool==='lines'||S.tool==='note') && Date.now()-(S.hint||0)<850){
+    const v=V(), sx=S.mouse.x*v.z+v.x, sy=S.mouse.y*v.z+v.y;
+    ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+    ctx.font='600 13px system-ui'; const label=S.tool==='note' ? NMODES[S.nmode||0].hint : 'x'+S.kind+(S.kind===5?' staff':S.kind>1?' tab':''), w=ctx.measureText(label).width;
+    ctx.fillStyle='rgba(38,36,31,.85)'; ctx.fillRect(sx+14, sy+12, w+12, 20);
+    ctx.fillStyle='#e9e4d8'; ctx.fillText(label, sx+20, sy+26);
+  }
+  $('status').textContent = `${B().objs.length} objects · ${Math.round(V().z*100)}%`;
+}
+function resize(){
+  TOP=$('head').offsetHeight; cv.style.top=TOP+'px';
+  cv.width=innerWidth*devicePixelRatio; cv.height=(innerHeight-TOP)*devicePixelRatio;
+  cv.style.width=innerWidth+'px'; cv.style.height=(innerHeight-TOP)+'px'; draw();
+}
+
+function hit(p){
+  const objs=B().objs;
+  for (let i=objs.length-1;i>=0;i--){
+    const o=objs[i];
+    if (o.type==='lines'){ for (const s of lineSet(o)) if (distSeg(p.x,p.y,...s)<6) return o; }
+    else if (o.type==='note' && o.rest){ const r=bbox(o); if (p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h) return o; }
+    else if (o.type==='note'){ if (Math.hypot(p.x-o.x,p.y-o.y)<o.size*1.6) return o; }
+    else if (o.type==='text'){ const r=bbox(o); if (p.x>=r.x-2&&p.x<=r.x+r.w+2&&p.y>=r.y&&p.y<=r.y+r.h) return o; }
+  }
+  return null;
+}
+
+// ---------- input ----------
+function spos(e){ const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+function pos(e){ const s=spos(e), v=V(); return {x:(s.x-v.x)/v.z, y:(s.y-v.y)/v.z}; }
+// wheel: tool 1 line count (up = more) / tool 3 note-rest mode · Ctrl+wheel: zoom at the cursor
+cv.addEventListener('wheel', e=>{
+  e.preventDefault();
+  if (e.ctrlKey){
+    const v=V(), s=spos(e), z=Math.min(4, Math.max(1, v.z*Math.exp(-e.deltaY*0.0015)));
+    v.x=s.x-(s.x-v.x)*z/v.z; v.y=s.y-(s.y-v.y)*z/v.z; v.z=z;
+  } else {
+    const now=Date.now(); if (now-(S.lastWheel||0)<120) return; S.lastWheel=now;
+    const up=e.deltaY<0;
+    if (S.tool==='lines') setKind((S.kind-1+(up?1:5))%6+1);
+    else if (S.tool==='note') setNMode(((S.nmode||0)+(up?3:1))%4);
+    else return;
+    S.hint=Date.now(); setTimeout(draw,900);
+  }
+  S.mouse=pos(e); draw();
+}, {passive:false});
+// middle-drag pans (Space pans by just moving the mouse, see keydown)
+cv.addEventListener('mousedown', e=>{
+  if (e.button!==1) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const s=spos(e), v=V(); S.pan={sx:s.x, sy:s.y, vx:v.x, vy:v.y}; cv.style.cursor='grabbing';
+}, true);
+cv.addEventListener('contextmenu', e=>e.preventDefault());
+cv.addEventListener('mousedown', e=>{
+  const p=pos(e), objs=B().objs;
+  if (S.tool==='lines' && e.button===0){
+    if (e.shiftKey && S.anchor){
+      const q=endPoint(S.anchor,p,e.ctrlKey);
+      if (Math.hypot(q.x-S.anchor.x,q.y-S.anchor.y)>3){
+        commit({type:'lines',x1:S.anchor.x,y1:S.anchor.y,x2:q.x,y2:q.y,count:S.kind,spacing:S.spacing,color:S.color,width:S.width});
+        S.anchor=q; S.chain=true;   // keep Shift held to continue from the tip
+      }
+    } else { S.anchor=p; S.chain=false; }
+    draw();
+  } else if (S.tool==='note'){
+    const n=noteFor(p, e.button===2, e.altKey, e.ctrlKey); delete n.gx; commit(n);
+  } else if (S.tool==='text' && e.button===0){
+    const t=textSnap(p);
+    snap();
+    S.typing={type:'text', x:t.x, y:t.y, text:'', font:S.font, fsize:t.fsize, color:S.color};
+    if (t.tab) S.typing.tab=true;
+    objs.push(S.typing); draw();
+  } else if (S.tool==='erase'){
+    const h=hit(p); if (h){ snap(); objs.splice(objs.indexOf(h),1); save(); draw(); }
+  } else if (S.tool==='select' && e.button===0){
+    const r=unionBox(S.sel.map(i=>objs[i]).filter(Boolean));
+    const pre=JSON.stringify(objs);
+    if (r){
+      const hs=handles(r);
+      for (let k=0;k<4;k++){
+        if (Math.abs(p.x-hs[k][0])<8 && Math.abs(p.y-hs[k][1])<8){
+          const anchor=hs[3-k];
+          S.drag={mode:'scale', start:p, anchor, d0:Math.hypot(hs[k][0]-anchor[0],hs[k][1]-anchor[1]), orig:S.sel.map(i=>clone(objs[i])), pre};
+          return;
+        }
+      }
+    }
+    const h=hit(p);
+    if (h && !S.sel.includes(objs.indexOf(h))) S.sel = e.shiftKey ? [...S.sel, objs.indexOf(h)] : [objs.indexOf(h)];
+    const r2=unionBox(S.sel.map(i=>objs[i]).filter(Boolean));
+    if (h || (r2 && p.x>=r2.x&&p.x<=r2.x+r2.w&&p.y>=r2.y&&p.y<=r2.y+r2.h))
+      S.drag={mode:'move', start:p, orig:S.sel.map(i=>clone(objs[i])), pre};
+    else { if (!e.shiftKey) S.sel=[]; S.drag={mode:'marquee', start:p}; }
+    draw();
+  }
+});
+addEventListener('mousemove', e=>{
+  S.smouse=spos(e);
+  if (S.pan){ const s=spos(e), v=V(); v.x=S.pan.vx+s.x-S.pan.sx; v.y=S.pan.vy+s.y-S.pan.sy; draw(); return; }
+  S.mouse=pos(e); S.keys.shift=e.shiftKey; S.keys.ctrl=e.ctrlKey; S.keys.alt=e.altKey;
+  const d=S.drag, objs=B().objs;
+  if (d && d.mode==='move'){
+    const dx=S.mouse.x-d.start.x, dy=S.mouse.y-d.start.y;
+    S.sel.forEach((i,k)=>objs[i]=move(clone(d.orig[k]),dx,dy));
+  } else if (d && d.mode==='scale'){
+    const s=Math.max(0.1, Math.hypot(S.mouse.x-d.anchor[0],S.mouse.y-d.anchor[1])/(d.d0||1));
+    S.sel.forEach((i,k)=>objs[i]=scale(clone(d.orig[k]),d.anchor[0],d.anchor[1],s));
+  }
+  draw();
+});
+addEventListener('mouseup', ()=>{
+  if (S.pan){ S.pan=null; cv.style.cursor=S.space?'grab':''; setTool(S.tool, true); return; }
+  if (S.typing){
+    const objs=B().objs;
+    if (!S.typing.text){ objs.splice(objs.indexOf(S.typing),1); B().undo.pop(); }
+    S.typing=null; save(); draw();
+  }
+  const d=S.drag;
+  if (d){
+    const objs=B().objs;
+    if (d.mode==='marquee'){
+      const a=d.start, m=S.mouse, x1=Math.min(a.x,m.x), x2=Math.max(a.x,m.x), y1=Math.min(a.y,m.y), y2=Math.max(a.y,m.y);
+      objs.forEach((o,i)=>{ const r=bbox(o);
+        if (r.x<x2 && r.x+r.w>x1 && r.y<y2 && r.y+r.h>y1 && !S.sel.includes(i)) S.sel.push(i); });
+    } else if (d.pre!==JSON.stringify(objs)){
+      const b=B(); b.undo.push(d.pre); b.redo=[]; save();
+    }
+    S.drag=null; draw();
+  }
+});
+
+addEventListener('keydown', e=>{
+  if (e.target.tagName==='INPUT') return;
+  if (e.target.tagName==='SELECT') e.target.blur();
+  S.keys.shift=e.shiftKey; S.keys.ctrl=e.ctrlKey; S.keys.alt=e.altKey;
+  if (e.key==='Alt') e.preventDefault();
+  if (S.typing){
+    e.preventDefault();
+    const t=S.typing;
+    if (e.key==='Backspace') t.text=t.text.slice(0,-1);
+    else if (e.key.length===1 && !e.ctrlKey){
+      let ch=e.key; const prev=t.text.slice(-1);
+      const afterLetter=/[a-z]/i.test(prev);
+      if (/[a-z]/i.test(ch)){
+        if (!afterLetter && !/[0-9]/.test(prev)) ch=ch.toUpperCase();   // root note: capital
+        else if (afterLetter && ch.toLowerCase()==='m') ch='m';           // Am, Cm7: minor stays lowercase
+      }
+      t.text+=ch;
+    }
+    draw(); return;
+  }
+  if (e.ctrlKey && e.key.toLowerCase()==='z'){ e.preventDefault(); undo(); return; }
+  if (e.ctrlKey && e.key.toLowerCase()==='y'){ e.preventDefault(); redo(); return; }
+  if (e.ctrlKey && e.key.toLowerCase()==='d' && S.tool==='select' && S.sel.length){
+    e.preventDefault(); snap(); const objs=B().objs;
+    const copies=S.sel.map(i=>move(clone(objs[i]),20,20)); const start=objs.length;
+    objs.push(...copies); S.sel=copies.map((_,k)=>start+k); save(); draw(); return;
+  }
+  if (e.ctrlKey) { draw(); return; }
+  switch (e.key){
+    case '1':
+      if (S.tool==='lines'){ setKind(S.kind%6+1); S.hint=Date.now(); setTimeout(draw,900); }
+      setTool('lines'); break;
+    case '2': setTool('text'); break;
+    case '3': if (S.tool==='note'){ setNMode(((S.nmode||0)+1)%4); S.hint=Date.now(); setTimeout(draw,900); } setTool('note'); break;
+    case '4': setTool('select'); break;
+    case '5': setTool('erase'); break;
+    case 'q': case 'Q': setWidth(1.5); break;
+    case 'w': case 'W': setWidth(2.5); break;
+    case 'e': case 'E': setWidth(4); break;
+    case 'Delete': case 'Backspace':
+      if (S.tool==='select' && S.sel.length){
+        snap(); const set=new Set(S.sel); B().objs=B().objs.filter((_,i)=>!set.has(i)); S.sel=[]; save();
+      } break;
+    case ' ': e.preventDefault();
+      if (!S.space){ S.space=true; cv.style.cursor='grab'; const s=S.smouse||{x:0,y:0}, v=V(); S.pan={sx:s.x, sy:s.y, vx:v.x, vy:v.y}; } break;
+    case '0': { const v=V(); v.x=0; v.y=0; v.z=1; } break;
+    case 'Escape': S.anchor=null; S.chain=false; S.sel=[]; break;
+  }
+  draw();
+});
+addEventListener('keyup', e=>{
+  if (e.key===' '){ S.space=false; S.pan=null; setTool(S.tool, true); }
+  S.keys.shift=e.shiftKey; S.keys.ctrl=e.ctrlKey; S.keys.alt=e.altKey;
+  if (e.key==='Shift' && S.chain){ S.anchor=null; S.chain=false; }
+  draw();
+});
+
+// ---------- UI ----------
+function setTool(t, keep){
+  if (!keep){ S.anchor=null; S.chain=false; if (t!=='select') S.sel=[]; }
+  S.tool=t;
+  document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on', b.dataset.tool===t));
+  $('help').textContent=HELP[t];
+  cv.style.cursor = {text:'text', erase:'pointer', select:'default'}[t] || 'crosshair';
+}
+function setNMode(i){ S.nmode=i; $('noteLabel').textContent='Notes '+NMODES[i].label; }
+function setKind(k){ S.kind=k; $('lineKind').value=k; $('linesLabel').textContent='Line x'+k; }
+function setWidth(w){ S.width=w; document.querySelectorAll('.th').forEach(b=>b.classList.toggle('on', +b.dataset.w===w)); }
+function setColor(c){ S.color=c; document.querySelectorAll('.sw').forEach(s=>s.classList.toggle('on', s.dataset.c===c)); }
+
+function renderTabs(){
+  const box=$('boardTabs'); box.innerHTML='';
+  store.boards.forEach((b,i)=>{
+    const t=document.createElement('div'); t.className='btab'+(i===store.active?' on':'');
+    t.title='Double-click to rename';
+    const n=document.createElement('span'); n.textContent=b.name; t.appendChild(n);
+    if (store.boards.length>1){
+      const x=document.createElement('span'); x.className='x'; x.textContent='✕';
+      x.onclick=ev=>{ ev.stopPropagation();
+        if (b.objs.length && !confirm(`Close "${b.name}"? Its drawing will be lost.`)) return;
+        store.boards.splice(i,1); store.active=Math.min(store.active, store.boards.length-1); if (i<store.active) store.active--;
+        S.sel=[]; save(); renderTabs(); draw(); };
+      t.appendChild(x);
+    }
+    t.onclick=()=>{ if (i===store.active) return; store.active=i; S.sel=[]; S.anchor=null; save(); renderTabs(); draw(); };
+    t.ondblclick=()=>{ const nn=prompt('Tab name', b.name); if (nn&&nn.trim()){ b.name=nn.trim(); save(); renderTabs(); } };
+    box.appendChild(t);
+  });
+}
+$('newTab').onclick=()=>{
+  let n=store.boards.length+1; while (store.boards.some(b=>b.name==='Sheet '+n)) n++;
+  store.boards.push({name:'Sheet '+n, objs:[], undo:[], redo:[]});
+  store.active=store.boards.length-1; S.sel=[]; save(); renderTabs(); draw();
+};
+$('session').value=store.session;
+$('session').oninput=e=>{ store.session=e.target.value; save(); };
+$('session').onkeydown=e=>{ if (e.key==='Enter') e.target.blur(); };
+
+// export destination: Downloads (default) or a folder picked once; folder handle kept in IndexedDB
+let dirHandle=null;
+function idb(mode, fn){ return new Promise((res,rej)=>{ const r=indexedDB.open('mwb',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+  r.onsuccess=()=>{ const tx=r.result.transaction('kv',mode); const q=fn(tx.objectStore('kv')); tx.oncomplete=()=>res(q&&q.result); tx.onerror=()=>rej(tx.error); };
+  r.onerror=()=>rej(r.error); }); }
+function refreshDest(){
+  const sel=$('dest'); [...sel.options].filter(o=>o.value==='folder').forEach(o=>o.remove());
+  if (dirHandle){ const o=new Option('→ '+dirHandle.name,'folder'); sel.insertBefore(o, sel.options[1]); }
+  sel.value='downloads';
+}
+idb('readonly',st=>st.get('dir')).then(h=>{ if (h){ dirHandle=h; refreshDest(); } }).catch(()=>{});
+$('dest').onchange=async e=>{
+  if (e.target.value!=='pick') return;
+  if (!window.showDirectoryPicker){ alert('This browser cannot pick folders (use Chrome or Edge).'); refreshDest(); return; }
+  try {
+    dirHandle=await showDirectoryPicker({id:'mwb-export', mode:'readwrite'});
+    await idb('readwrite',st=>st.put(dirHandle,'dir'));
+    refreshDest(); $('dest').value='folder';
+  } catch { refreshDest(); }
+};
+async function writeToFolder(name, blob){   // never overwrites: adds (2), (3)… ; returns the final name
+  if ((await dirHandle.queryPermission({mode:'readwrite'}))!=='granted' &&
+      (await dirHandle.requestPermission({mode:'readwrite'}))!=='granted') throw new Error('no permission');
+  const dot=name.lastIndexOf('.'), base=name.slice(0,dot), ext=name.slice(dot);
+  for (let n=2;;n++){ try { await dirHandle.getFileHandle(name); name=`${base} (${n})${ext}`; } catch { break; } }
+  const fh=await dirHandle.getFileHandle(name,{create:true}); const w=await fh.createWritable();
+  await w.write(blob); await w.close(); return name;
+}
+function flash(msg){ $('status').textContent=msg; setTimeout(draw,2500); }
+async function exportBoard(b){
+  // page = the unzoomed screen area from the origin, grown to include anything drawn outside it
+  const prev=store.active; store.active=store.boards.indexOf(b);
+  const c=unionBox(b.objs); store.active=prev;
+  let x0=0, y0=0, x1=viewW(), y1=viewH();
+  if (c){ x0=Math.min(x0,c.x-30); y0=Math.min(y0,c.y-30); x1=Math.max(x1,c.x+c.w+30); y1=Math.max(y1,c.y+c.h+30); }
+  const k=2, t=document.createElement('canvas'); t.width=(x1-x0)*k; t.height=(y1-y0)*k;
+  const x=t.getContext('2d'); x.fillStyle=PAPER_LIGHT; x.fillRect(0,0,t.width,t.height);
+  x.setTransform(k,0,0,k,-x0*k,-y0*k);
+  renderInto(x, b.objs);
+  const safe=s=>(s||'').replace(/[\\/:*?"<>|]+/g,'-').trim();
+  const name=`${safe(store.session)||'whiteboard'} - ${safe(b.name)}.png`;
+  if ($('dest').value==='folder' && dirHandle){
+    try { const fin=await writeToFolder(name, await new Promise(r=>t.toBlob(r))); flash(`Saved "${fin}" to ${dirHandle.name}`); return; }
+    catch(err){ alert('Could not write to the folder ('+err.message+'). Downloading instead.'); }
+  }
+  const a=document.createElement('a'); a.download=name; a.href=t.toDataURL(); a.click();
+}
+function renderInto(c, objs){ const keep=ctx, dk=DARK; ctx=c; DARK=false; try { renderBoard(c, objs); } finally { ctx=keep; DARK=dk; } }
+$('png').onclick=()=>exportBoard(B());
+$('pngAll').onclick=async()=>{ for (const b of store.boards){ await exportBoard(b); await new Promise(r=>setTimeout(r,350)); } };
+
+COLORS.forEach(c=>{ const d=document.createElement('div'); d.className='sw'; d.style.background=ink(c); d.dataset.c=c; d.onclick=()=>setColor(c); $('palette').appendChild(d); });
+document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+document.querySelectorAll('.th').forEach(b=>b.onclick=()=>setWidth(+b.dataset.w));
+$('lineKind').onchange=e=>setKind(+e.target.value);
+$('spacing').onchange=e=>{ S.spacing=+e.target.value; };
+$('font').onchange=e=>{ S.font=e.target.value; };
+$('fsize').onchange=e=>{ S.fsize=+e.target.value; };
+function applyTheme(){
+  document.documentElement.dataset.theme = DARK ? 'dark' : 'light';
+  document.querySelectorAll('.sw').forEach(d=>d.style.background=ink(d.dataset.c));
+  draw();
+}
+$('theme').onclick=()=>{ DARK=!DARK; try { localStorage.setItem('mwb-theme', DARK?'dark':'light'); } catch {} applyTheme(); };
+$('undo').onclick=undo; $('redo').onclick=redo;
+$('clear').onclick=()=>{ if (B().objs.length && confirm('Clear this tab?')){ snap(); B().objs=[]; S.sel=[]; save(); draw(); } };
+
+setTool('lines'); setKind(5); setWidth(2.5); setColor(COLORS[0]);
+renderTabs(); document.documentElement.dataset.theme = DARK ? 'dark' : 'light';
+addEventListener('resize', resize); new ResizeObserver(resize).observe($('head')); resize();
+document.fonts && document.fonts.ready.then(draw);
+</script>
+</body>
+</html>
