@@ -21,6 +21,16 @@ Origin: `C:\Users\Nico\Downloads\music-whiteboard-handoff.txt` (earlier doodle-r
 - **4 Select**: box-select, move, resize from corners. Del deletes, Ctrl+D duplicates.
 - **5 Erase**: may be dropped, since Select can delete.
 
+## Touch mode (phones/tablets, 2026-12-09)
+Switches on automatically on touch screens (or with `?touch` in the URL); the desktop version is unchanged.
+- Bottom bar: x5 (lines), Aa (text), ● (notes), ⬚ (select), ⌫ (erase), ↶, ↷, ⋯. Tapping the active tool cycles its mode (line count / head and rest type).
+- One finger draws; two fingers pinch-zoom and pan.
+- Lines: drag from start to end. Toggles: ∠ free (any angle, ±15° magnet), ⛓ chain (each line starts at the last one's tip).
+- Notes and text show their preview 60px above the finger and are placed on release. Text opens the phone keyboard (autocorrect off, same chord rules); Enter finishes. Ctrl-style extra ledgers are always on.
+- Select: tap or drag. The box is padded and the handles are larger. 🗑 / ⧉ buttons appear while something is selected.
+- ⋯ opens the full desktop bar (colors, thickness, font, export).
+- Possible "essential" downgrade if it feels like too much: drop the chain/free toggles and the select tools.
+
 ## Other
 - 20 colors and 3 line thicknesses. Fonts: Kalam (default) and Courier Prime.
 - Ctrl+wheel zooms 100–400% at the cursor. Hold Space and move the mouse to pan (no click needed); middle-drag also pans. 0 resets the view.

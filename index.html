@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Music Whiteboard</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -37,6 +37,21 @@
   .btab .x:hover { opacity:1; }
   #newTab { align-self:center; padding:3px 10px; }
   #c { position:fixed; top:0; left:0; cursor:crosshair; }
+  /* ---- touch mode (phones/tablets): bottom tool bar, desktop bar hidden behind ⋯ ---- */
+  #tbar, #tctx, #tin { display:none; }
+  body.touch #c { touch-action:none; }
+  body.touch #tools, body.touch #help { display:none; }
+  body.touch #bar { display:none; }
+  body.touch.more #bar { display:flex; }
+  body.touch #session { width:92px; margin-right:4px; }
+  body.touch #tbar { display:flex; position:fixed; left:0; right:0; bottom:0; height:58px; z-index:3; gap:4px;
+    padding:6px; background:var(--bar); padding-bottom:max(6px, env(safe-area-inset-bottom)); }
+  #tbar button { flex:1; font-size:15px; padding:0 2px; min-width:0; }
+  #tbar button.alt { flex:.7; }
+  body.touch #tctx { display:flex; position:fixed; right:8px; bottom:66px; z-index:3; gap:6px; }
+  #tctx button { font-size:15px; padding:9px 13px; box-shadow:0 1px 4px rgba(0,0,0,.3); }
+  #tctx:empty { display:none; }
+  #tin { display:block; position:fixed; left:0; top:0; width:1px; height:1px; opacity:0; font-size:16px; border:0; padding:0; }
   #help { position:fixed; bottom:8px; left:10px; font-size:12px; color:var(--muted); pointer-events:none; }
   #status { position:fixed; bottom:8px; right:12px; font-size:12px; color:var(--muted); }
 </style>
@@ -109,6 +124,18 @@
 </div>
 <canvas id="c"></canvas>
 <div id="help"></div>
+<div id="tctx"></div>
+<div id="tbar">
+  <button data-ttool="lines" id="tLines">x5</button>
+  <button data-ttool="text">Aa</button>
+  <button data-ttool="note" id="tNote">●</button>
+  <button data-ttool="select">⬚</button>
+  <button data-ttool="erase">⌫</button>
+  <button class="alt" id="tUndo">↶</button>
+  <button class="alt" id="tRedo">↷</button>
+  <button class="alt" id="tMore">⋯</button>
+</div>
+<input id="tin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
 <div id="status"></div>
 
 <script>
@@ -135,6 +162,7 @@ const HELP = {
   erase: 'Click an object to delete it',
   select:'Drag to box-select · drag selection to move · drag a corner to resize · Del deletes · Ctrl+D duplicates · Esc deselects'
 };
+const TOUCH = matchMedia('(pointer: coarse)').matches || /[?&]touch\b/.test(location.search);
 const today = () => new Date().toLocaleDateString('en-CA');
 const clone = o => JSON.parse(JSON.stringify(o));
 
@@ -296,6 +324,8 @@ function scale(o,cx,cy,s){
   if (o.type==='text') o.fsize*=s;
   return o;
 }
+// selection box; padded on touch so the bigger handles do not cover small objects
+function selBox(){ const objs=B().objs, r=unionBox(S.sel.map(i=>objs[i]).filter(Boolean)); if (!r || !TOUCH) return r; const p=14/V().z; return {x:r.x-p, y:r.y-p, w:r.w+2*p, h:r.h+2*p}; }
 function handles(r){ return [[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]]; }
 
 // ---------- drawing ----------
@@ -400,11 +430,11 @@ function draw(){
   } else if (S.tool==='erase'){
     const h=hit(m); if (h){ ctx.save(); ctx.globalAlpha=.35; drawObj({...h,color:'#e74c3c'}); ctx.restore(); }
   } else if (S.tool==='select'){
-    const objs=B().objs, r=unionBox(S.sel.map(i=>objs[i]).filter(Boolean));
+    const objs=B().objs, r=selBox();
     ctx.save(); ctx.strokeStyle='#2980b9'; ctx.lineWidth=1;
     if (r){
       ctx.setLineDash([5,4]); ctx.strokeRect(r.x,r.y,r.w,r.h); ctx.setLineDash([]);
-      ctx.fillStyle='#fff'; for (const [x,y] of handles(r)){ ctx.fillRect(x-5,y-5,10,10); ctx.strokeRect(x-5,y-5,10,10); }
+      ctx.fillStyle='#fff'; const hs2=TOUCH?11:5; for (const [x,y] of handles(r)){ ctx.fillRect(x-hs2,y-hs2,hs2*2,hs2*2); ctx.strokeRect(x-hs2,y-hs2,hs2*2,hs2*2); }
     }
     if (S.drag && S.drag.mode==='marquee'){
       const a=S.drag.start; ctx.fillStyle='rgba(41,128,185,.08)';
@@ -487,12 +517,12 @@ cv.addEventListener('mousedown', e=>{
   } else if (S.tool==='erase'){
     const h=hit(p); if (h){ snap(); objs.splice(objs.indexOf(h),1); save(); draw(); }
   } else if (S.tool==='select' && e.button===0){
-    const r=unionBox(S.sel.map(i=>objs[i]).filter(Boolean));
+    const r=selBox();
     const pre=JSON.stringify(objs);
     if (r){
       const hs=handles(r);
       for (let k=0;k<4;k++){
-        if (Math.abs(p.x-hs[k][0])<8 && Math.abs(p.y-hs[k][1])<8){
+        const HT=TOUCH?20:8; if (Math.abs(p.x-hs[k][0])<HT && Math.abs(p.y-hs[k][1])<HT){
           const anchor=hs[3-k];
           S.drag={mode:'scale', start:p, anchor, d0:Math.hypot(hs[k][0]-anchor[0],hs[k][1]-anchor[1]), orig:S.sel.map(i=>clone(objs[i])), pre};
           return;
@@ -501,7 +531,7 @@ cv.addEventListener('mousedown', e=>{
     }
     const h=hit(p);
     if (h && !S.sel.includes(objs.indexOf(h))) S.sel = e.shiftKey ? [...S.sel, objs.indexOf(h)] : [objs.indexOf(h)];
-    const r2=unionBox(S.sel.map(i=>objs[i]).filter(Boolean));
+    const r2=selBox();
     if (h || (r2 && p.x>=r2.x&&p.x<=r2.x+r2.w&&p.y>=r2.y&&p.y<=r2.y+r2.h))
       S.drag={mode:'move', start:p, orig:S.sel.map(i=>clone(objs[i])), pre};
     else { if (!e.shiftKey) S.sel=[]; S.drag={mode:'marquee', start:p}; }
@@ -566,9 +596,7 @@ addEventListener('keydown', e=>{
   if (e.ctrlKey && e.key.toLowerCase()==='z'){ e.preventDefault(); undo(); return; }
   if (e.ctrlKey && e.key.toLowerCase()==='y'){ e.preventDefault(); redo(); return; }
   if (e.ctrlKey && e.key.toLowerCase()==='d' && S.tool==='select' && S.sel.length){
-    e.preventDefault(); snap(); const objs=B().objs;
-    const copies=S.sel.map(i=>move(clone(objs[i]),20,20)); const start=objs.length;
-    objs.push(...copies); S.sel=copies.map((_,k)=>start+k); save(); draw(); return;
+    e.preventDefault(); duplicateSel(); return;
   }
   if (e.ctrlKey) { draw(); return; }
   switch (e.key){
@@ -583,9 +611,7 @@ addEventListener('keydown', e=>{
     case 'w': case 'W': setWidth(2.5); break;
     case 'e': case 'E': setWidth(4); break;
     case 'Delete': case 'Backspace':
-      if (S.tool==='select' && S.sel.length){
-        snap(); const set=new Set(S.sel); B().objs=B().objs.filter((_,i)=>!set.has(i)); S.sel=[]; save();
-      } break;
+      if (S.tool==='select' && S.sel.length) deleteSel(); break;
     case ' ': e.preventDefault();
       if (!S.space){ S.space=true; cv.style.cursor='grab'; const s=S.smouse||{x:0,y:0}, v=V(); S.pan={sx:s.x, sy:s.y, vx:v.x, vy:v.y}; } break;
     case '0': { const v=V(); v.x=0; v.y=0; v.z=1; } break;
@@ -599,6 +625,13 @@ addEventListener('keyup', e=>{
   if (e.key==='Shift' && S.chain){ S.anchor=null; S.chain=false; }
   draw();
 });
+
+function deleteSel(){ snap(); const set=new Set(S.sel); B().objs=B().objs.filter((_,i)=>!set.has(i)); S.sel=[]; save(); draw(); }
+function duplicateSel(){
+  snap(); const objs=B().objs;
+  const copies=S.sel.map(i=>move(clone(objs[i]),20,20)); const start=objs.length;
+  objs.push(...copies); S.sel=copies.map((_,k)=>start+k); save(); draw();
+}
 
 // ---------- UI ----------
 function setTool(t, keep){
@@ -709,7 +742,140 @@ $('theme').onclick=()=>{ DARK=!DARK; try { localStorage.setItem('mwb-theme', DAR
 $('undo').onclick=undo; $('redo').onclick=redo;
 $('clear').onclick=()=>{ if (B().objs.length && confirm('Clear this tab?')){ snap(); B().objs=[]; S.sel=[]; save(); draw(); } };
 
-setTool('lines'); setKind(5); setWidth(2.5); setColor(COLORS[0]);
+
+// ================= touch mode =================
+// One finger draws, two fingers pinch-zoom / pan. Notes and text show their preview above the fingertip
+// and are placed on release, so the finger never hides the target.
+const T = { pts:new Map(), mode:null, pinch:null, ignore:false, free:false, chain:false, last:null };
+const LIFT = 60;   // px the preview floats above the finger
+function chordFormat(raw){   // same chord rules as the desktop hold-and-type
+  let out='';
+  for (let ch of raw){
+    const prev=out.slice(-1), afterLetter=/[a-z]/i.test(prev);
+    if (/[a-z]/i.test(ch)){
+      if (!afterLetter && !/[0-9]/.test(prev)) ch=ch.toUpperCase();
+      else if (afterLetter && ch.toLowerCase()==='m') ch='m';
+    }
+    out+=ch;
+  }
+  return out;
+}
+function liftPos(e){ const s=spos(e), v=V(); return {x:(s.x-v.x)/v.z, y:(s.y-LIFT-v.y)/v.z}; }
+function synth(type, e, target){ (target||window).dispatchEvent(new MouseEvent(type,{clientX:e.clientX, clientY:e.clientY, button:0, bubbles:true})); }
+const OFF = {x:-1e5, y:-1e5};
+
+function finishText(){
+  const t=S.typing; if (!t) return;
+  const objs=B().objs;
+  if (!t.text){ objs.splice(objs.indexOf(t),1); B().undo.pop(); }
+  S.typing=null; $('tin').value=''; save(); draw();
+}
+function startText(p){
+  const t=textSnap(p); snap();
+  S.typing={type:'text', x:t.x, y:t.y, text:'', font:S.font, fsize:t.fsize, color:S.color};
+  if (t.tab) S.typing.tab=true;
+  B().objs.push(S.typing);
+  const tin=$('tin'); tin.value=''; tin.focus({preventScroll:true}); draw();
+}
+$('tin').addEventListener('input', ()=>{ if (S.typing){ S.typing.text=chordFormat($('tin').value); draw(); } });
+$('tin').addEventListener('keydown', e=>{ if (e.key==='Enter'){ e.preventDefault(); $('tin').blur(); } });
+$('tin').addEventListener('blur', finishText);
+
+function touchCancelSingle(){
+  if (T.mode==='sel') synth('mouseup', {clientX:0, clientY:0});
+  S.anchor=null; S.keys.shift=false; S.mouse=OFF; T.mode=null;
+}
+cv.addEventListener('pointerdown', e=>{
+  if (!TOUCH || e.pointerType==='mouse') return;
+  e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {}
+  T.pts.set(e.pointerId, spos(e));
+  if (T.pts.size===2){
+    touchCancelSingle();
+    const [a,b]=[...T.pts.values()], v=V();
+    T.pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1, mx:(a.x+b.x)/2, my:(a.y+b.y)/2, v:{...v}};
+    draw(); return;
+  }
+  if (T.pts.size>2 || T.ignore) return;
+  const p=pos(e);
+  if (S.tool!=='text') finishText();
+  if (S.tool==='lines'){
+    S.anchor=(T.chain && T.last) ? T.last : p; S.keys.shift=true; S.keys.ctrl=T.free; S.mouse=p; T.mode='line';
+  } else if (S.tool==='note' || S.tool==='text'){
+    if (S.tool==='text') finishText();
+    S.mouse=liftPos(e); T.mode=S.tool;
+  } else if (S.tool==='select'){ synth('mousedown', e, cv); T.mode='sel'; }
+  else if (S.tool==='erase'){ synth('mousedown', e, cv); }
+  draw();
+}, {passive:false});
+cv.addEventListener('pointermove', e=>{
+  if (!TOUCH || e.pointerType==='mouse' || !T.pts.has(e.pointerId)) return;
+  T.pts.set(e.pointerId, spos(e));
+  if (T.pinch && T.pts.size>=2){
+    const [a,b]=[...T.pts.values()], P=T.pinch, v=V();
+    const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+    const z=Math.min(4, Math.max(1, P.v.z*Math.hypot(a.x-b.x,a.y-b.y)/P.d));
+    const wx=(P.mx-P.v.x)/P.v.z, wy=(P.my-P.v.y)/P.v.z;
+    v.z=z; v.x=mx-wx*z; v.y=my-wy*z; draw(); return;
+  }
+  if (T.mode==='line'){ S.mouse=pos(e); }
+  else if (T.mode==='note' || T.mode==='text'){ S.mouse=liftPos(e); }
+  else if (T.mode==='sel'){ synth('mousemove', e); return; }
+  draw();
+}, {passive:false});
+function touchEnd(e){
+  if (!TOUCH || e.pointerType==='mouse' || !T.pts.has(e.pointerId)) return;
+  T.pts.delete(e.pointerId);
+  if (T.pinch){ if (T.pts.size<2){ T.pinch=null; T.ignore=T.pts.size>0; } return; }
+  if (T.pts.size===0) T.ignore=false;
+  if (e.type==='pointercancel'){ touchCancelSingle(); draw(); return; }
+  if (T.mode==='line'){
+    const q=endPoint(S.anchor, S.mouse, T.free);
+    if (Math.hypot(q.x-S.anchor.x, q.y-S.anchor.y)>8){
+      commit({type:'lines',x1:S.anchor.x,y1:S.anchor.y,x2:q.x,y2:q.y,count:S.kind,spacing:S.spacing,color:S.color,width:S.width});
+      T.last={x:q.x, y:q.y};
+    }
+    S.anchor=null; S.keys.shift=false;
+  } else if (T.mode==='note'){
+    const n=noteFor(S.mouse, false, false, true); delete n.gx; commit(n);
+  } else if (T.mode==='text'){
+    startText(S.mouse);
+  } else if (T.mode==='sel'){ synth('mouseup', e); }
+  T.mode=null; S.mouse=OFF; draw();
+}
+cv.addEventListener('pointerup', touchEnd);
+cv.addEventListener('pointercancel', touchEnd);
+
+// bottom bar: tapping the active tool cycles its mode (replaces the mouse wheel)
+function touchUI(){
+  document.querySelectorAll('#tbar [data-ttool]').forEach(b=>b.classList.toggle('on', b.dataset.ttool===S.tool));
+  $('tLines').textContent='x'+S.kind; $('tNote').textContent=NMODES[S.nmode||0].label;
+  const c=$('tctx'); c.innerHTML='';
+  const add=(label, on, fn)=>{ const b=document.createElement('button'); b.textContent=label; if (on) b.classList.add('on'); b.onclick=fn; c.appendChild(b); };
+  if (S.tool==='lines'){
+    add('∠ free', T.free, ()=>{ T.free=!T.free; touchUI(); });
+    add('⛓ chain', T.chain, ()=>{ T.chain=!T.chain; T.last=null; touchUI(); });
+  } else if (S.tool==='select' && S.sel.length){
+    add('🗑', false, ()=>{ deleteSel(); touchUI(); });
+    add('⧉', false, ()=>{ duplicateSel(); touchUI(); });
+  }
+}
+document.querySelectorAll('#tbar [data-ttool]').forEach(b=>b.onclick=()=>{
+  finishText();
+  const t=b.dataset.ttool;
+  if (S.tool===t && t==='lines') setKind(S.kind%6+1);
+  else if (S.tool===t && t==='note') setNMode(((S.nmode||0)+1)%4);
+  setTool(t); touchUI(); draw();
+});
+$('tUndo').onclick=()=>{ finishText(); undo(); touchUI(); };
+$('tRedo').onclick=()=>{ finishText(); redo(); touchUI(); };
+$('tMore').onclick=()=>{ document.body.classList.toggle('more'); $('tMore').classList.toggle('on'); resize(); };
+if (TOUCH){
+  document.body.classList.add('touch'); S.mouse=OFF;
+  cv.addEventListener('pointerup', ()=>setTimeout(touchUI,0));
+  touchUI();
+}
+
+setTool('lines'); setKind(5); setWidth(2.5); setColor(COLORS[0]); if (TOUCH) touchUI();
 renderTabs(); document.documentElement.dataset.theme = DARK ? 'dark' : 'light';
 addEventListener('resize', resize); new ResizeObserver(resize).observe($('head')); resize();
 document.fonts && document.fonts.ready.then(draw);
