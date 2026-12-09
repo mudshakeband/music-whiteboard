@@ -12,13 +12,14 @@ Origin: `C:\Users\Nico\Downloads\music-whiteboard-handoff.txt` (earlier doodle-r
   - Magnetic to tab strings. The string breaks behind numbers with a thin halo that follows the glyph shape.
   - Faint alignment guides to existing text.
   - Root letter is capitalized; "m" after a letter stays lowercase.
+  - Double-click: type without holding. On an existing text it edits that text. Enter, Esc or a click elsewhere finishes (that click doesn't start a new text).
 - **3 Notes**: wheel or pressing 3 again cycles black head / white head / 1-beat rest / 2-beat rest. Right-click = white head.
   - Staff: snaps to lines and spaces plus 1 ledger line. Ctrl reaches up to 4 ledgers, only if no other staff is in the way.
   - Tab: snaps to strings only.
   - Lines up vertically with other notes and tab numbers.
   - Rests sit at a fixed height on a staff.
   - Alt = free placement.
-- **4 Select**: box-select, move, resize from corners. Del deletes, Ctrl+D duplicates.
+- **4 Select**: box-select, move, resize from corners. Del deletes, Ctrl+D duplicates, Ctrl+drag drags a copy. Ctrl+C / Ctrl+V pastes at the mouse (also across tabs). Picking a color or thickness changes the selection.
 - **5 Erase**: may be dropped, since Select can delete.
 
 ## Touch mode (phones/tablets, 2026-12-09)
@@ -32,7 +33,7 @@ Switches on automatically on touch screens (or with `?touch` in the URL); the de
 - Possible "essential" downgrade if it feels like too much: drop the chain/free toggles and the select tools.
 
 ## Other
-- 20 colors and 3 line thicknesses. Fonts: Kalam (default) and Courier Prime.
+- Line spacing presets: tight 21 / normal 27 (default) / wide 34. 20 colors and 3 line thicknesses. Fonts: Kalam (default) and Courier Prime.
 - Ctrl+wheel zooms 100–400% at the cursor. Hold Space and move the mouse to pan (no click needed); middle-drag also pans. 0 resets the view.
 - Multiple tabs plus a session name (defaults to today's date). The zoom/pan view is kept per tab.
 - PNG export (one tab or all), at 2x resolution. It covers the screen area from the origin, extended to include anything drawn outside it.
