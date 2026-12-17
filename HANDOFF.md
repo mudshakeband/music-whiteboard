@@ -12,7 +12,7 @@ Origin: `C:\Users\Nico\Downloads\music-whiteboard-handoff.txt` (earlier doodle-r
   - Magnetic to tab strings. The string breaks behind numbers with a thin halo that follows the glyph shape.
   - Faint alignment guides to existing text.
   - Root letter is capitalized; "m" after a letter stays lowercase.
-  - Scale formulas: after R or a degree, B+number becomes a flat (R 1 2 b3 4 5 b6 b7). B7 as a chord stays B7. Ctrl+letter forces lowercase (except Ctrl+W/T/N, which the browser keeps).
+  - Alt+letter types lowercase (e.g. the flats in R 1 2 b3 4 5 b6 b7). No automatic rules, by choice.
   - Double-click: type without holding. On an existing text it edits that text. Enter, Esc or a click elsewhere finishes (that click doesn't start a new text).
 - **3 Notes**: wheel or pressing 3 again cycles black head / white head / 1-beat rest / 2-beat rest. Right-click = white head.
   - Staff: snaps to lines and spaces plus 1 ledger line. Ctrl reaches up to 4 ledgers, only if no other staff is in the way.
