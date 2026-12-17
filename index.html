@@ -601,15 +601,7 @@ addEventListener('keydown', e=>{
     const t=S.typing;
     if (S.freeType && (e.key==='Enter' || e.key==='Escape')){ finishText(); return; }
     if (e.key==='Backspace') t.text=t.text.slice(0,-1);
-    else if (e.key.length===1 && !e.ctrlKey){
-      let ch=e.key; const prev=t.text.slice(-1);
-      const afterLetter=/[a-z]/i.test(prev);
-      if (/[a-z]/i.test(ch)){
-        if (!afterLetter && !/[0-9]/.test(prev)) ch=ch.toUpperCase();   // root note: capital
-        else if (afterLetter && ch.toLowerCase()==='m') ch='m';           // Am, Cm7: minor stays lowercase
-      }
-      t.text+=ch;
-    }
+    else if (e.key.length===1) t.text=addChar(t.text, e.key, e.ctrlKey);
     draw(); return;
   }
   if (e.ctrlKey && e.key.toLowerCase()==='z'){ e.preventDefault(); undo(); return; }
@@ -662,6 +654,22 @@ function duplicateSel(){
   snap(); const objs=B().objs;
   const copies=S.sel.map(i=>move(clone(objs[i]),20,20)); const start=objs.length;
   objs.push(...copies); S.sel=copies.map((_,k)=>start+k); save(); draw();
+}
+
+// chord-aware typing: root letter capital, "m" after a letter lowercase,
+// inside a scale formula (previous word is R or a degree) "B"+number becomes a flat: R 1 2 b3 4 5 b6 b7.
+// A chord like B7 on its own stays B7. Ctrl+letter forces lowercase anywhere.
+function addChar(text, ch, lower){
+  if (/[a-z]/i.test(ch)){
+    const prev=text.slice(-1), afterLetter=/[a-z]/i.test(prev);
+    if (lower) ch=ch.toLowerCase();
+    else if (!afterLetter && !/[0-9]/.test(prev)) ch=ch.toUpperCase();
+    else if (afterLetter && ch.toLowerCase()==='m') ch='m';
+  } else if (/[0-9]/.test(ch) && /(^|\s)B$/.test(text)){
+    const prevTok=text.slice(0,-1).trim().split(/\s+/).pop()||'';
+    if (/^(R|[b#]?\d+)$/.test(prevTok)) text=text.slice(0,-1)+'b';   // inside a formula: R 1 2 b3 …
+  }
+  return text+ch;
 }
 
 // ---------- UI ----------
@@ -785,14 +793,7 @@ const T = { pts:new Map(), mode:null, pinch:null, ignore:false, free:false, chai
 const LIFT = 60;   // px the preview floats above the finger
 function chordFormat(raw){   // same chord rules as the desktop hold-and-type
   let out='';
-  for (let ch of raw){
-    const prev=out.slice(-1), afterLetter=/[a-z]/i.test(prev);
-    if (/[a-z]/i.test(ch)){
-      if (!afterLetter && !/[0-9]/.test(prev)) ch=ch.toUpperCase();
-      else if (afterLetter && ch.toLowerCase()==='m') ch='m';
-    }
-    out+=ch;
-  }
+  for (const ch of raw) out=addChar(out, ch, false);
   return out;
 }
 function liftPos(e){ const s=spos(e), v=V(); return {x:(s.x-v.x)/v.z, y:(s.y-LIFT-v.y)/v.z}; }
