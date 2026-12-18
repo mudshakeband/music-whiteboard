@@ -5,12 +5,13 @@ Origin: `C:\Users\Nico\Downloads\music-whiteboard-handoff.txt` (earlier doodle-r
 
 ## Tools (2026-12-03)
 - **1 Line xN** (1–6 lines). Wheel up/down or pressing 1 again changes the count, with a hint at the cursor. 5 lines = staff; 2–4 or 6 lines = tab.
-  - Click a start point, then Shift+click the end. Lines snap horizontal/vertical.
+  - Drag from start to end (press, drag, release). The old way still works: click a start point, then Shift+click the end. A Shift+click after a drag continues from its tip. Lines snap horizontal/vertical.
   - Shift+Ctrl allows any angle, with a magnet at ±15° (beams).
   - Keep Shift held to chain from the tip.
+- **SMART** (small button under 1 and 2; both light up): Line and Text at once. Hold and drag = line; hold and type = text (decided by whichever happens first, with a 6px drag threshold). Double-click typing and Shift+click chaining also work. Pressing 1 or 2 returns to a single tool.
 - **2 Text**: hold the mouse button and type.
   - Magnetic to tab strings. The string breaks behind numbers with a thin halo that follows the glyph shape.
-  - Faint alignment guides to existing text.
+  - Faint alignment guides to existing text. Away from existing text it snaps to a fixed grid: rows 36px (one M-size line) and columns 8px (half a character), shared by all text sizes. Tab strings take priority.
   - Root letter is capitalized; "m" after a letter stays lowercase.
   - Alt+letter types lowercase (e.g. the flats in R 1 2 b3 4 5 b6 b7). No automatic rules, by choice.
   - Double-click: type without holding. On an existing text it edits that text. Enter, Esc or a click elsewhere finishes (that click doesn't start a new text).
@@ -45,4 +46,5 @@ Switches on automatically on touch screens (or with `?touch` in the URL); the de
 - ~~Dark mode~~ done 2026-12-09: ◐ toggle in the tabs row (saved per browser). Ink colors are remapped for contrast on screen; PNG exports always render light.
 - ~~Online version~~ done 2026-12-09: https://music-whiteboard.onrender.com (Render static site, open link). Repo: github.com/mudshakeband/music-whiteboard. Every push to main redeploys automatically. Boards stay local per browser (no sync, by choice). Over https the folder picker is available, so Drive-folder export should work there.
 - Nico to try the Drive-folder export on the online version
-- Tune: note size, line spacing presets, quarter-rest drawing
+- Rejected idea (2026-12-18): typing at the cursor without a click. It would steal all the single-key shortcuts.
+- Tune: text grid size, drag threshold, note size, line spacing presets, quarter-rest drawing
